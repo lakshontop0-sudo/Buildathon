@@ -19,6 +19,15 @@ export default defineConfig({
       },
     },
   },
+  // The same proxy for `vite preview`, so the built bundle can be served and
+  // demoed without running the dev server (or configuring CORS).
+  preview: {
+    port: 4173,
+    proxy: {
+      "/api": { target: process.env.VITE_PROXY_TARGET || "http://localhost:4000", changeOrigin: true },
+      "/health": { target: process.env.VITE_PROXY_TARGET || "http://localhost:4000", changeOrigin: true },
+    },
+  },
   server: {
     port: 5173,
     proxy: {
