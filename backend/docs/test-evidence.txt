@@ -1,0 +1,65 @@
+
+ RUN  v2.1.9 /home/user/agent-state/workspace/medtrack-backend
+
+ ✓ tests/api.test.ts > MEDTRACK API — end to end > rejects unauthenticated access
+ ✓ tests/api.test.ts > MEDTRACK API — end to end > registers and returns the signed-in profile
+ ✓ tests/api.test.ts > MEDTRACK API — end to end > logs in with the same credentials
+ ✓ tests/api.test.ts > MEDTRACK API — end to end > rejects a wrong password without revealing whether the account exists
+ ✓ tests/api.test.ts > MEDTRACK API — end to end > creates a medicine with three daily timings and an opening stock
+ ✓ tests/api.test.ts > MEDTRACK API — end to end > generates today's doses idempotently
+ ✓ tests/api.test.ts > MEDTRACK API — end to end > marks a dose as taken and decrements stock once
+ ✓ tests/api.test.ts > MEDTRACK API — end to end > treats a repeated confirmation as a no-op (no double decrement)
+ ✓ tests/api.test.ts > MEDTRACK API — end to end > refuses to change an already recorded dose through the confirm path
+ ✓ tests/api.test.ts > MEDTRACK API — end to end > corrects a dose append-only and restores the stock
+ ✓ tests/api.test.ts > MEDTRACK API — end to end > will not confirm a dose that is not due for another day
+ ✓ tests/api.test.ts > MEDTRACK API — end to end > reports one skipped and one unconfirmed dose for today
+ ✓ tests/api.test.ts > MEDTRACK API — end to end > records a health reading and rejects an implausible value
+ ✓ tests/api.test.ts > MEDTRACK API — end to end > validates medicine input
+ ✓ tests/api.test.ts > MEDTRACK API — end to end > soft-deletes a medicine, cancelling only unconfirmed future doses
+ ✓ tests/reminders.test.ts > reminder sweep and caregiver escalation > refuses the sweep without the shared token
+ ✓ tests/reminders.test.ts > reminder sweep and caregiver escalation > marks the overdue dose missed and escalates it to the caregiver
+ ✓ tests/reminders.test.ts > reminder sweep and caregiver escalation > is idempotent — a second sweep creates no duplicate escalation
+ ✓ tests/reminders.test.ts > reminder sweep and caregiver escalation > shows the escalation in the caregiver's activity history
+ ✓ tests/reminders.test.ts > reminder sweep and caregiver escalation > does not consume stock for a missed dose
+ ✓ tests/reminders.test.ts > reminder sweep and caregiver escalation > exposes the escalation rule and lets the patient change it
+ ✓ tests/reminders.test.ts > reminder sweep and caregiver escalation > returns upcoming doses with their local date
+ ✓ tests/reminders.test.ts > stock management > estimates remaining supply from the active timings
+ ✓ tests/reminders.test.ts > stock management > adds a refill through the ledger
+ ✓ tests/reminders.test.ts > stock management > rejects an adjustment below zero
+ ✓ tests/reminders.test.ts > stock management > accepts a valid adjustment and keeps the ledger as the source of truth
+ ✓ tests/reminders.test.ts > stock management > flags low stock once remaining drops under the threshold
+ ✓ tests/schedule.test.ts > schedule versioning > creates the medicine and today's doses
+ ✓ tests/schedule.test.ts > schedule versioning > records the 08:00 dose before the schedule changes
+ ✓ tests/schedule.test.ts > schedule versioning > opens a new schedule version when the timings change
+ ✓ tests/schedule.test.ts > schedule versioning > keeps the recorded dose and cancels only the unconfirmed ones
+ ✓ tests/schedule.test.ts > schedule versioning > counts cancelled doses separately in the report, not as missed
+ ✓ tests/caregiver.test.ts > caregiver access control > sets up a medicine and today's dose
+ ✓ tests/caregiver.test.ts > caregiver access control > shows no patients before an assignment exists
+ ✓ tests/caregiver.test.ts > caregiver access control > blocks a caregiver from an unassigned patient
+ ✓ tests/caregiver.test.ts > caregiver access control > lists the patient once the assignment is created
+ ✓ tests/caregiver.test.ts > caregiver access control > lets the caregiver see the schedule and confirm a dose
+ ✓ tests/caregiver.test.ts > caregiver access control > revokes access without deleting the assignment record
+ ✓ tests/caregiver.test.ts > caregiver access control > does not let one patient read another patient's medicine
+ ✓ tests/time.test.ts > timezone maths > converts a local wall-clock time in Asia/Kolkata to UTC (UTC+5:30)
+ ✓ tests/time.test.ts > timezone maths > handles a US DST boundary
+ ✓ tests/time.test.ts > timezone maths > keeps the local calendar date stable late at night
+ ✓ tests/time.test.ts > timezone maths > computes the weekday in the patient's timezone
+ ✓ tests/time.test.ts > timezone maths > builds date ranges and ISO week starts
+ ✓ tests/time.test.ts > timezone maths > parses times of day
+ ✓ tests/sql.integration.test.ts > MEDTRACK SQL schema (real PostgreSQL) > creates every table the backend depends on
+ ✓ tests/sql.integration.test.ts > MEDTRACK SQL schema (real PostgreSQL) > stores a medicine with two timings and opens a schedule
+ ✓ tests/sql.integration.test.ts > MEDTRACK SQL schema (real PostgreSQL) > generates a dose idempotently (ensure_dose called twice)
+ ✓ tests/sql.integration.test.ts > MEDTRACK SQL schema (real PostgreSQL) > confirms a dose and moves stock exactly once, even when retried
+ ✓ tests/sql.integration.test.ts > MEDTRACK SQL schema (real PostgreSQL) > corrects a dose append-only and reverses the stock difference
+ ✓ tests/sql.integration.test.ts > MEDTRACK SQL schema (real PostgreSQL) > rejects a correction of an already corrected dose
+ ✓ tests/sql.integration.test.ts > MEDTRACK SQL schema (real PostgreSQL) > hides a patient's doses from another patient (RLS)
+ ✓ tests/sql.integration.test.ts > MEDTRACK SQL schema (real PostgreSQL) > blocks an unassigned caregiver, then allows the assigned one
+ ✓ tests/sql.integration.test.ts > MEDTRACK SQL schema (real PostgreSQL) > lets the assigned caregiver record a confirmation under their own id
+ ✓ tests/sql.integration.test.ts > MEDTRACK SQL schema (real PostgreSQL) > still refuses a caregiver whose access was revoked
+
+ Test Files  6 passed (6)
+      Tests  55 passed (55)
+   Start at  07:01:24
+   Duration  2.24s (transform 341ms, setup 0ms, collect 1.43s, tests 2.33s, environment 1ms, prepare 373ms)
+
+exit=0
