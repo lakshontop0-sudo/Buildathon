@@ -1,0 +1,6 @@
+backups/
+*.dump
+*.sql.gz
+.env
+*.log
+__pycache__/
