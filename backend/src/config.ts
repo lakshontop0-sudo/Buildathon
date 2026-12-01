@@ -17,6 +17,14 @@ export interface Config {
   /** Shared secret for the reminder sweep endpoint called by a cron/Edge Function. */
   reminderSweepToken: string | null;
   logLevel: string;
+  /**
+   * Optional LLM for the assistant. Without a key the built-in reasoning engine
+   * answers, so the assistant still works offline and in the demo.
+   */
+  assistantProvider: "openai" | "gemini";
+  assistantApiKey: string | null;
+  assistantModel: string;
+  assistantBaseUrl: string | null;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -43,5 +51,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     defaultTimezone: env.DEFAULT_TIMEZONE?.trim() || "UTC",
     reminderSweepToken: env.REMINDER_SWEEP_TOKEN?.trim() || null,
     logLevel: env.LOG_LEVEL?.trim() || "info",
+    assistantProvider: (env.ASSISTANT_PROVIDER?.trim().toLowerCase() === "gemini" ? "gemini" : "openai"),
+    assistantApiKey: env.ASSISTANT_API_KEY?.trim() || env.OPENAI_API_KEY?.trim() || env.GEMINI_API_KEY?.trim() || null,
+    assistantModel: env.ASSISTANT_MODEL?.trim()
+      || (env.ASSISTANT_PROVIDER?.trim().toLowerCase() === "gemini" ? "gemini-2.0-flash" : "gpt-4o-mini"),
+    assistantBaseUrl: env.ASSISTANT_BASE_URL?.trim() || null,
   };
 }

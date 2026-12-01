@@ -104,6 +104,23 @@ notification service (Web Push, FCM/APNs, or email). The sweep output is designe
 to feed one. The browser-side in-app banner works today via
 `GET /api/reminders/upcoming`; it is not a guaranteed background notification.
 
+## Added after the first hand-over (assistant + the "coming next" features)
+
+| Area | Where | Notes |
+|---|---|---|
+| AI assistant (English / Hindi / Kannada) | `src/services/assistant.ts`, `POST /api/assistant/chat` | Builds its context server-side from the caller's own records, answers from a built-in reasoning engine, and upgrades to a real LLM when `ASSISTANT_API_KEY` is set. Red-flag phrases short-circuit to "seek emergency care" before anything else. |
+| Prescriptions | `src/services/extras.ts`, `/api/prescriptions` | Records only (doctor, date, notes, linked medicine). File upload needs object storage and is deliberately not faked. |
+| Audit trail | `src/api/server.ts` (onResponse hook), `GET /api/audit-logs` | Every successful mutating API call is recorded: actor, role, entity, timestamp. Append-only; no health values or secrets. |
+| Notifications | `GET /api/notifications`, `POST /api/notifications/read` | Derived from overdue doses, low stock and the next dose; read state persisted per profile. |
+| Profile editing | `PUT /api/auth/me` | Name, phone, timezone (validated as an IANA zone). |
+| Data export | `GET /api/export` | The patient's own records as one JSON file. |
+| Schema for the above | `supabase/migrations/0003_extras.sql` | Additive: prescriptions, audit_logs, notification_reads + RLS. Not needed in memory mode. |
+
+The assistant works with **no account and no key** (built-in engine). To upgrade it
+to a hosted model, set `ASSISTANT_PROVIDER` (`openai` or `gemini`), `ASSISTANT_API_KEY`
+and optionally `ASSISTANT_MODEL` — see `.env.example`. The safety rules and the data
+context are identical either way.
+
 ## Status
 
 - Code, tests and docs: complete for the nine areas above.
@@ -116,5 +133,6 @@ to feed one. The browser-side in-app banner works today via
   partial unique indexes, and `correct_dose` supersedes the old row *before*
   inserting its replacement (otherwise `dose_current_uk` fires).
 - Not yet done: push notification delivery, caregiver invite by email (needs the
-  accounts table lookup), and the integration pass against the real Supabase
-  project once Member 3 approves the schema.
+  accounts table lookup), prescription file uploads (needs object storage), and
+  the integration pass against the real Supabase project once Member 3 approves
+  the schema. `0003_extras.sql` is additive and safe to apply with `0001`/`0002`.

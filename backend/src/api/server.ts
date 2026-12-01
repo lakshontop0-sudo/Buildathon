@@ -14,6 +14,8 @@ import { CaregiverService } from "../services/caregivers.js";
 import { HealthService } from "../services/health.js";
 import { ReportService } from "../services/reports.js";
 import { localDateInTz } from "../time.js";
+import { registerExtraRoutes } from "./extras.js";
+import type { ExtraStore } from "../services/extras.js";
 import {
   caregiverInviteSchema,
   doseConfirmSchema,
@@ -45,6 +47,8 @@ export interface ServerDeps {
   auth: AuthService;
   config: Config;
   now?: () => Date;
+  /** Prescriptions, audit trail, notification read-state, assistant limits. */
+  extras?: ExtraStore;
 }
 
 function parse<T>(schema: { parse: (v: unknown) => T }, value: unknown): T {
@@ -90,6 +94,54 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     req.actor = await auth.authenticate(token);
   }
 
+  /**
+   * Audit trail. Every successful mutating API call is recorded — who, what,
+   * which record, when — without touching a single service. GETs are ignored,
+   * failures are ignored, and a failed audit insert can never break a request.
+   */
+  const extrasStore = deps.extras;
+  if (extrasStore) {
+    const VERBS: Record<string, string> = { POST: "created", PUT: "updated", PATCH: "updated", DELETE: "deleted" };
+    server.addHook("onResponse", async (req, reply) => {
+      try {
+        const method = req.method;
+        if (method === "GET" || method === "HEAD" || method === "OPTIONS") return;
+        if (!req.url.startsWith("/api/")) return;
+        if (req.url.startsWith("/api/auth/")) return;
+        if (req.url.startsWith("/api/assistant/")) return;
+        if (reply.statusCode >= 400) return;
+        const actor = req.actor;
+        if (!actor) return;
+
+        const path = req.url.split("?")[0] ?? "";
+        const parts = path.split("/").filter(Boolean);   // api, medicines, :id ...
+        const LABEL: Record<string, string> = {
+          medicines: "medicine", "dose-logs": "dose record", health: "health record",
+          "health-records": "health record", prescriptions: "prescription",
+          caregivers: "caregiver access", notifications: "notification", "auth": "profile",
+        };
+        const entity = parts[1] ?? "unknown";
+        const label = LABEL[entity] ?? entity.replace(/-/g, " ");
+        const verb = VERBS[method] ?? method.toLowerCase();
+        const id = parts[2] && parts[2].length > 8 ? parts[2] : null;
+
+        await extrasStore.pushAudit({
+          id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+          patientId: actor.profile.role === "patient" ? actor.profile.id : null,
+          actorId: actor.profile.id,
+          actorName: actor.profile.fullName,
+          actorRole: actor.profile.role,
+          action: verb,
+          entity,
+          entityId: id,
+          summary: `${actor.profile.role === "caregiver" ? "Caregiver" : "Patient"} ${verb} ${label}${id ? ` (${id.slice(0, 8)}…)` : ""}`,
+          metadata: { method, path },
+          createdAt: new Date().toISOString(),
+        });
+      } catch { /* never let observability break the request */ }
+    });
+  }
+
   server.setErrorHandler((err, _req, reply: FastifyReply) => {
     if (err instanceof AppError) {
       return reply.status(err.status).send({
@@ -115,6 +167,17 @@ export function buildServer(deps: ServerDeps): FastifyInstance {
     dataMode: config.dataMode,
     time: now().toISOString(),
   }));
+
+  /* --------------------------------------------------------------------- */
+  /* Additive routes: profile, prescriptions, audit, notifications,         */
+  /* export and the assistant (src/api/extras.ts)                          */
+  /* --------------------------------------------------------------------- */
+  if (deps.extras) {
+    registerExtraRoutes(server, {
+      db, extras: deps.extras, config, reminders, reports, stock,
+      actorOf, authenticate, now,
+    });
+  }
 
   /* --------------------------------------------------------------------- */
   /* Auth                                                                  */
