@@ -49,6 +49,19 @@ account).
 
 ---
 
+## 1b. Added in the second iteration
+
+| Feature | Endpoint(s) | Notes |
+|---|---|---|
+| AI assistant, 3 languages | `POST /api/assistant/chat` | Floating assistant. The server builds the data context from the caller's own records; the client never sends it, so it cannot be spoofed. Answers in English, Hindi or Kannada — detected from the script or chosen in the panel. |
+| Emergency guardrail | — | Red-flag phrases (chest pain, can't breathe, overdose…) short-circuit to "call emergency services" before any other logic runs. |
+| Prescription records | `GET/POST/DELETE /api/prescriptions` | Doctor, date, notes, linked medicine. No file upload — labelled as such. |
+| Audit trail | `GET /api/audit-logs` + Activity page | Written by a server hook on every successful mutating call, so no service needed instrumenting. Append-only, filterable. |
+| Notifications | `GET /api/notifications`, `POST /api/notifications/read` | Overdue doses, low stock, next dose; bell panel with unread count. |
+| Profile & timezone editing | `PUT /api/auth/me` | Name, phone, IANA timezone. |
+| Data export | `GET /api/export` | "Download my data" — the honest in-app answer to backups. |
+| Optional LLM upgrade | env | `ASSISTANT_API_KEY` switches the same assistant to OpenAI or Gemini with identical rules and context. |
+
 ## 2. Screens that are deliberately "not available"
 
 These are shown as a **planned** screen with the exact endpoint they need, never
@@ -56,13 +69,11 @@ as a working feature. See `/app/roadmap`.
 
 | Feature | Why it is not built |
 |---|---|
-| Prescription / document upload | No upload route and no storage bucket contract in the API |
-| Backup & restore | Nothing exposed by the backend (Member 3 owns it at the database level) |
-| Audit history (patient-facing) | No audit endpoint; only per-dose history is exposed |
-| Push / background notifications | Backend says so explicitly: the sweep writes `caregiver_notifications`, nothing consumes them |
-| Forgot password | No `POST /api/auth/forgot-password` |
+| Prescription **file** upload | The record exists; attaching the scan needs object storage (bucket + signed URLs) |
+| Backup & restore | Database-level operation for an administrator; the app offers a data export instead |
+| Push / background notifications | In-app notifications work; background push needs a worker consuming `caregiver_notifications` |
+| Forgot password | No `POST /api/auth/forgot-password` yet |
 | Caregiver invite by email | Assignment needs a caregiver profile id; no email lookup route |
-| Profile editing | `GET /api/auth/me` exists, no update route |
 
 ---
 
@@ -95,6 +106,7 @@ will need `@fastify/cors` on the backend.
 | Needed for | Endpoint |
 |---|---|
 | Family access list (currently the patient cannot see who has access) | `GET /api/caregiver/assignments?patientId=` |
+| Prescription file upload | storage bucket + `POST /api/prescriptions/:id/file` |
 | Revoke without keeping the id by hand | return assignment ids in a list, or accept `caregiverId` on DELETE |
 | Profile editing / timezone change | `PUT /api/auth/me` |
 | Forgot password | `POST /api/auth/forgot-password` |

@@ -13,6 +13,8 @@ import MedicineForm from "./pages/MedicineForm.jsx";
 import MedicineDetail from "./pages/MedicineDetail.jsx";
 import Schedule from "./pages/Schedule.jsx";
 import Stock from "./pages/Stock.jsx";
+import Prescriptions from "./pages/Prescriptions.jsx";
+import Activity from "./pages/Activity.jsx";
 import Health from "./pages/Health.jsx";
 import Reports from "./pages/Reports.jsx";
 import Family from "./pages/Family.jsx";
@@ -64,6 +66,8 @@ export default function App() {
         <Route path="medicines/:id/edit" element={<MedicineForm />} />
         <Route path="schedule" element={<Schedule />} />
         <Route path="stock" element={<Stock />} />
+        <Route path="prescriptions" element={<Prescriptions />} />
+        <Route path="activity" element={<Activity />} />
         <Route path="health" element={<Health />} />
         <Route path="reports" element={<Reports />} />
         <Route path="family" element={<Family />} />

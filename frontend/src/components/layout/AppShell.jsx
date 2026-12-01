@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  Activity, BarChart3, Bell, Boxes, CalendarClock, ChevronDown, HeartPulse, LayoutDashboard,
-  LogOut, Menu, PillIcon, Settings, Sparkles, UserRound, Users, X,
+  Activity, BarChart3, Boxes, CalendarClock, ChevronDown, FileText, HeartPulse, History,
+  LayoutDashboard, LogOut, Menu, PillIcon, Settings, Sparkles, UserRound, Users, X,
 } from "lucide-react";
 import { Logo } from "../ui/Logo.jsx";
+import NotificationsMenu from "./NotificationsMenu.jsx";
+import AssistantWidget from "../assistant/AssistantWidget.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { scheduleService } from "../../services/scheduleService.js";
 import { useToast } from "../../context/ToastContext.jsx";
@@ -15,8 +17,10 @@ const PATIENT_NAV = [
   { to: "/app/medicines", label: "Medicines", icon: PillIcon },
   { to: "/app/schedule", label: "Schedule", icon: CalendarClock },
   { to: "/app/stock", label: "Stock", icon: Boxes },
+  { to: "/app/prescriptions", label: "Prescriptions", icon: FileText },
   { to: "/app/health", label: "Health records", icon: HeartPulse },
   { to: "/app/reports", label: "Reports", icon: BarChart3 },
+  { to: "/app/activity", label: "Activity", icon: History },
   { to: "/app/family", label: "Family access", icon: Users },
 ];
 
@@ -37,6 +41,8 @@ const TITLES = {
   "/app/medicines": "Medicines",
   "/app/schedule": "Schedule",
   "/app/stock": "Stock",
+  "/app/prescriptions": "Prescriptions",
+  "/app/activity": "Activity",
   "/app/health": "Health records",
   "/app/reports": "Reports",
   "/app/family": "Family access",
@@ -179,17 +185,7 @@ export default function AppShell() {
             </div>
 
             <div className="ml-auto flex items-center gap-1.5">
-              <button
-                className="relative rounded-xl p-2.5 text-navy-500 hover:bg-navy-50"
-                onClick={() => navigate("/app/schedule")}
-                aria-label={`${overdue.length} doses need attention`}
-                title={overdue.length ? `${overdue.length} dose(s) overdue` : "No overdue doses"}
-              >
-                <Bell size={18} />
-                {overdue.length > 0 && (
-                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-red-500 ring-2 ring-white" />
-                )}
-              </button>
+              <NotificationsMenu />
 
               <div className="relative">
                 <button
@@ -237,6 +233,8 @@ export default function AppShell() {
         <main className="mx-auto w-full max-w-[1240px] px-4 py-6 sm:px-6 lg:py-8">
           <Outlet />
         </main>
+
+        <AssistantWidget />
       </div>
     </div>
   );

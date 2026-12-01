@@ -1,18 +1,72 @@
-import { useState } from "react";
-import { Check, Copy, Globe2, Info, KeyRound, LogOut, ShieldCheck, UserRound } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Copy, Download, Globe2, KeyRound, Loader2, LogOut, Save, ShieldCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
 import { useToast } from "../context/ToastContext.jsx";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "../components/ui/Bits.jsx";
 import { readSession } from "../services/api.js";
+import { extrasService } from "../services/extrasService.js";
 import { formatDateTime } from "../utils/datetime.js";
+import { Field, Input, Select } from "../components/ui/Field.jsx";
+
+const TIMEZONES = [
+  "Asia/Kolkata", "Asia/Dubai", "Asia/Singapore", "Asia/Tokyo", "Europe/London",
+  "Europe/Berlin", "America/New_York", "America/Chicago", "America/Los_Angeles",
+  "Australia/Sydney", "UTC",
+];
 
 export default function Settings() {
-  const { profile, user, logout, timezone } = useAuth();
+  const { profile, user, logout, timezone, refreshProfile } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [form, setForm] = useState({ fullName: "", phone: "", timezone: "Asia/Kolkata" });
   const session = readSession();
+
+  useEffect(() => {
+    if (!profile) return;
+    setForm({
+      fullName: profile.fullName ?? "",
+      phone: profile.phone ?? "",
+      timezone: profile.timezone ?? "Asia/Kolkata",
+    });
+  }, [profile]);
+
+  const save = async (e) => {
+    e.preventDefault();
+    if (form.fullName.trim().length < 2) {
+      toast.error("A name needs at least two characters.");
+      return;
+    }
+    setSaving(true);
+    try {
+      await extrasService.updateProfile({
+        fullName: form.fullName.trim(),
+        phone: form.phone.trim() || null,
+        timezone: form.timezone,
+      });
+      await refreshProfile();
+      toast.success("Profile saved. New doses will be scheduled in " + form.timezone + ".");
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const onExport = async () => {
+    setExporting(true);
+    try {
+      await extrasService.downloadExport();
+      toast.success("Your data was downloaded as JSON.");
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const copyId = () => {
     navigator.clipboard?.writeText(profile?.id ?? "");
@@ -67,14 +121,28 @@ export default function Settings() {
           </div>
         </dl>
 
-        <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-dashed border-navy-200 bg-[#fafcff] px-3.5 py-3">
-          <Info size={14} className="mt-0.5 shrink-0 text-navy-400" />
-          <p className="text-[11.5px] leading-relaxed text-navy-500">
-            Profile editing is not wired: the API exposes <code className="font-mono">GET /api/auth/me</code> but no
-            update route. Changing your name, phone or timezone today means changing it in the backend. This screen
-            reports that rather than showing a form that cannot save.
-          </p>
-        </div>
+        <form onSubmit={save} className="mt-5 grid gap-4 border-t border-navy-900/[0.06] pt-5 sm:grid-cols-2">
+          <Field label="Full name" htmlFor="fullName" required>
+            <Input id="fullName" value={form.fullName} onChange={(e) => setForm((f) => ({ ...f, fullName: e.target.value }))} />
+          </Field>
+          <Field label="Phone" htmlFor="phone" hint="Optional. Not used for messages yet.">
+            <Input id="phone" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))} placeholder="+91 ..." />
+          </Field>
+          <Field label="Timezone" htmlFor="timezone" className="sm:col-span-2"
+            hint="Dose times are scheduled in this zone. Changing it re-schedules future doses, not recorded ones.">
+            <Select id="timezone" value={form.timezone} onChange={(e) => setForm((f) => ({ ...f, timezone: e.target.value }))}>
+              {TIMEZONES.map((tz) => <option key={tz} value={tz}>{tz}</option>)}
+            </Select>
+          </Field>
+          <div className="flex items-center justify-between gap-2 sm:col-span-2">
+            <button type="button" onClick={onExport} disabled={exporting} className="btn-secondary btn-sm">
+              {exporting ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />} Download my data
+            </button>
+            <button type="submit" className="btn-primary" disabled={saving}>
+              {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save changes
+            </button>
+          </div>
+        </form>
       </section>
 
       <section className="card p-5">
